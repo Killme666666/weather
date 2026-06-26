@@ -2,6 +2,8 @@
 !/backend
 !/frontend
 !.gitignore
+!README.md
+!PROJECT_DOCUMENTATION.md
 
 backend/target/
 backend/.idea/
