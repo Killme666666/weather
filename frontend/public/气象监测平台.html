@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>气象监测平台</title>
+    <script src="https://d3js.org/d3.v3.min.js"></script>
+    <script src="https://d3js.org/topojson.v1.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+        :root {
+            --bg-primary: rgba(10, 10, 10, 0.85);
+            --bg-secondary: rgba(20, 20, 20, 0.75);
+            --bg-card: rgba(30, 30, 30, 0.65);
+            --text-primary: rgba(234, 234, 234, 0.9);
+            --text-secondary: rgba(180, 180, 180, 0.8);
+            --accent-red: rgba(230, 25, 25, 0.9);
+            --accent-cyan: rgba(0, 255, 255, 0.8);
+            --accent-green: rgba(74, 246, 38, 0.8);
+            --accent-blue: rgba(59, 130, 246, 0.8);
+            --accent-purple: rgba(168, 85, 247, 0.8);
+            --border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #000;
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* 粒子背景层 */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* 地球背景层 */
+        .earth-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        #earth-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* 地球样式 */
+        .earth-svg {
+            opacity: 0;
+            transform: scale(0.3);
+            transition: opacity 2s ease-out, transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .earth-svg.earth-entrance {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .graticule {
+            fill: none;
+            stroke: rgba(0, 255, 255, 0.15);
+            stroke-width: 0.5px;
+        }
+
+        .graticule-outline {
+            fill: none;
+            stroke: rgba(0, 255, 255, 0.3);
+            stroke-width: 1px;
+        }
+
+        .country {
+            fill: rgba(30, 80, 100, 0.5);
+            stroke: rgba(0, 255, 255, 0.3);
+            stroke-width: 0.3px;
+        }
+
+        .boundary {
+            fill: none;
+            stroke: rgba(0, 255, 255, 0.2);
+            stroke-width: 0.5px;
+        }
+
+        /* 光晕效果 */
+        .earth-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.1) 0%, rgba(0, 150, 255, 0.05) 40%, transparent 70%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* 扫描线效果 */
+        .scanline-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.03) 2px, rgba(0, 0, 0, 0.03) 4px);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* 欢迎界面 */
+        .welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+            cursor: pointer;
+        }
+
+        .welcome-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .welcome-content {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .welcome-title {
+            font-family: 'Inter', sans-serif;
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.03em;
+            line-height: 0.95;
+            color: var(--text-primary);
+            text-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+            margin-bottom: 24px;
+        }
+
+        .title-wrapper {
+            font-family: 'Inter', sans-serif;
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.03em;
+            line-height: 0.95;
+            color: var(--text-primary);
+            text-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+            margin-bottom: 24px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .welcome-subtitle {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--accent-cyan);
+            margin-bottom: 48px;
+            font-weight: 500;
+        }
+
+        .welcome-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            padding: 16px 48px;
+            background: transparent;
+            border: 2px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome-btn:hover {
+            background: var(--accent-cyan);
+            color: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+        }
+
+        .welcome-btn::before {
+            content: '>>>';
+            margin-right: 12px;
+        }
+
+        .welcome-hint {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 32px;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* 登录表单 */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 60;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .login-overlay.active {
+            display: flex;
+        }
+
+        .login-form {
+            background: rgba(10, 10, 10, 0.6);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 40px;
+            width: 400px;
+            max-width: 90vw;
+            backdrop-filter: blur(10px);
+            cursor: default;
+            animation: formAppear 0.5s ease-out;
+        }
+
+        @keyframes formAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .login-form h2 {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .login-form .form-subtitle {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--accent-cyan);
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 255, 255, 0.05);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .form-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .form-options label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .form-options input[type="checkbox"] {
+            accent-color: var(--accent-cyan);
+        }
+
+        .form-options a {
+            font-size: 0.7rem;
+            color: var(--accent-cyan);
+            text-decoration: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .form-options a:hover {
+            opacity: 0.8;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.8), rgba(0, 150, 255, 0.8));
+            border: none;
+            border-radius: 4px;
+            color: #000;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 1), rgba(0, 150, 255, 1));
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .form-footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .form-footer a {
+            color: var(--accent-cyan);
+            text-decoration: none;
+            margin-left: 4px;
+        }
+
+        .form-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 16px;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--accent-cyan);
+        }
+
+        /* 地球动画 */
+        @keyframes earthPulse {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 0.8;
+            }
+        }
+
+        .earth-background::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            animation: earthPulse 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .letter-animate {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(100px);
+            animation: letterPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .subtitle-letter {
+            transform: translateY(50px);
+            animation: subtitlePop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes letterPop {
+            0% {
+                opacity: 0;
+                transform: translateY(100px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes subtitlePop {
+            0% {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .title-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .title-letters {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .letter-space {
+            width: 0.3em;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 粒子背景层 -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- 地球背景层 -->
+    <div class="earth-background">
+        <div id="earth-container"></div>
+        <div class="earth-glow"></div>
+    </div>
+
+    <!-- 扫描线效果 -->
+    <div class="scanline-overlay"></div>
+
+    <!-- 欢迎界面 -->
+    <div class="welcome-screen" id="welcome-screen">
+        <div class="welcome-content">
+            <div class="title-wrapper">
+                <div class="title-letters" id="title-letters"></div>
+            </div>
+            <div class="welcome-subtitle" id="subtitle-letters"></div>
+            <button class="welcome-btn" id="start-btn">开始</button>
+            <p class="welcome-hint">点击任意位置进入纯净界面</p>
+        </div>
+    </div>
+
+    <!-- 登录表单 -->
+    <div class="login-overlay" id="login-overlay">
+        <div class="login-form" id="login-form">
+            <h2>欢迎回来</h2>
+            <p class="form-subtitle">Welcome Back</p>
+
+            <div class="form-group">
+                <label>用户名 / Username</label>
+                <input type="text" id="username" placeholder="请输入用户名">
+            </div>
+
+            <div class="form-group">
+                <label>密码 / Password</label>
+                <input type="password" id="password" placeholder="请输入密码">
+            </div>
+
+            <div class="form-options">
+                <label>
+                    <input type="checkbox"> 记住我
+                </label>
+                <a href="#">忘记密码?</a>
+            </div>
+
+            <button class="login-btn" id="login-btn">登 录</button>
+
+            <div class="form-footer">
+                还没有账号?<a href="#">立即注册</a>
+            </div>
+
+            <div class="back-link" id="back-link">← 返回首页</div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // 粒子效果初始化
+        // ============================================
+
+        function initParticles() {
+            const canvas = document.getElementById('particles-canvas');
+            if (!canvas) return;
+
+            const gl = canvas.getContext('webgl', { alpha: true, depth: false });
+            if (!gl) {
+                console.warn('WebGL not supported, using fallback');
+                return;
+            }
+
+            // 顶点着色器
+            const vertexShaderSource = `
+                attribute vec3 position;
+                attribute vec4 random;
+                attribute vec3 color;
+                
+                uniform mat4 modelMatrix;
+                uniform mat4 viewMatrix;
+                uniform mat4 projectionMatrix;
+                uniform float uTime;
+                uniform float uSpread;
+                uniform float uBaseSize;
+                uniform float uSizeRandomness;
+                
+                varying vec4 vRandom;
+                varying vec3 vColor;
+                
+                void main() {
+                    vRandom = random;
+                    vColor = color;
+                    
+                    vec3 pos = position * uSpread;
+                    pos.z *= 10.0;
+                    
+                    vec4 mPos = modelMatrix * vec4(pos, 1.0);
+                    float t = uTime;
+                    mPos.x += sin(t * random.z + 6.28 * random.w) * mix(0.1, 1.5, random.x);
+                    mPos.y += sin(t * random.y + 6.28 * random.x) * mix(0.1, 1.5, random.w);
+                    mPos.z += sin(t * random.w + 6.28 * random.y) * mix(0.1, 1.5, random.z);
+                    
+                    vec4 mvPos = viewMatrix * mPos;
+
+                    if (uSizeRandomness == 0.0) {
+                        gl_PointSize = uBaseSize;
+                    } else {
+                        gl_PointSize = (uBaseSize * (1.0 + uSizeRandomness * (random.x - 0.5))) / length(mvPos.xyz);
+                    }
+
+                    gl_Position = projectionMatrix * mvPos;
+                }
+            `;
+
+            // 片段着色器
+            const fragmentShaderSource = `
+                precision highp float;
+                
+                uniform float uTime;
+                varying vec4 vRandom;
+                varying vec3 vColor;
+                
+                void main() {
+                    vec2 uv = gl_PointCoord.xy;
+                    float d = length(uv - vec2(0.5));
+                    
+                    if(d > 0.5) {
+                        discard;
+                    }
+                    gl_FragColor = vec4(vColor + 0.2 * sin(uv.yxx + uTime + vRandom.y * 6.28), 1.0);
+                }
+            `;
+
+            // 编译着色器
+            function createShader(type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                    console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+                    gl.deleteShader(shader);
+                    return null;
+                }
+                return shader;
+            }
+
+            function createProgram(vertexShader, fragmentShader) {
+                const program = gl.createProgram();
+                gl.attachShader(program, vertexShader);
+                gl.attachShader(program, fragmentShader);
+                gl.linkProgram(program);
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                    console.error('Program link error:', gl.getProgramInfoLog(program));
+                    return null;
+                }
+                return program;
+            }
+
+            // 初始化着色器程序
+            const vertexShader = createShader(gl.VERTEX_SHADER, vertexShaderSource);
+            const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+            if (!vertexShader || !fragmentShader) return;
+
+            const program = createProgram(vertexShader, fragmentShader);
+            if (!program) return;
+
+            gl.useProgram(program);
+
+            // 粒子参数
+            const particleCount = 200;
+            const particleSpread = 10;
+            const particleBaseSize = 100;
+            const speed = 0.1;
+
+            // 创建粒子数据
+            const positions = new Float32Array(particleCount * 3);
+            const randoms = new Float32Array(particleCount * 4);
+            const colors = new Float32Array(particleCount * 3);
+            const palette = [0.0, 1.0, 1.0]; // 青色
+
+            for (let i = 0; i < particleCount; i++) {
+                let x, y, z, len;
+                do {
+                    x = Math.random() * 2 - 1;
+                    y = Math.random() * 2 - 1;
+                    z = Math.random() * 2 - 1;
+                    len = x * x + y * y + z * z;
+                } while (len > 1 || len === 0);
+                const r = Math.cbrt(Math.random());
+                positions.set([x * r, y * r, z * r], i * 3);
+                randoms.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
+                colors.set(palette, i * 3);
+            }
+
+            // 创建缓冲区
+            function createBuffer(data) {
+                const buffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+                return buffer;
+            }
+
+            const positionBuffer = createBuffer(positions);
+            const randomBuffer = createBuffer(randoms);
+            const colorBuffer = createBuffer(colors);
+
+            // 设置属性
+            const positionLoc = gl.getAttribLocation(program, 'position');
+            const randomLoc = gl.getAttribLocation(program, 'random');
+            const colorLoc = gl.getAttribLocation(program, 'color');
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            gl.enableVertexAttribArray(positionLoc);
+            gl.vertexAttribPointer(positionLoc, 3, gl.FLOAT, false, 0, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, randomBuffer);
+            gl.enableVertexAttribArray(randomLoc);
+            gl.vertexAttribPointer(randomLoc, 4, gl.FLOAT, false, 0, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+            gl.enableVertexAttribArray(colorLoc);
+            gl.vertexAttribPointer(colorLoc, 3, gl.FLOAT, false, 0, 0);
+
+            // 设置uniform
+            const uTimeLoc = gl.getUniformLocation(program, 'uTime');
+            const uSpreadLoc = gl.getUniformLocation(program, 'uSpread');
+            const uBaseSizeLoc = gl.getUniformLocation(program, 'uBaseSize');
+            const uSizeRandomnessLoc = gl.getUniformLocation(program, 'uSizeRandomness');
+            const modelMatrixLoc = gl.getUniformLocation(program, 'modelMatrix');
+            const viewMatrixLoc = gl.getUniformLocation(program, 'viewMatrix');
+            const projectionMatrixLoc = gl.getUniformLocation(program, 'projectionMatrix');
+
+            gl.uniform1f(uSpreadLoc, particleSpread);
+            gl.uniform1f(uBaseSizeLoc, particleBaseSize);
+            gl.uniform1f(uSizeRandomnessLoc, 1.0);
+
+            // 矩阵设置
+            const fov = 15 * Math.PI / 180;
+            const aspect = canvas.width / canvas.height;
+            const near = 0.1;
+            const far = 100;
+            const cameraDistance = 20;
+
+            // 简单的矩阵实现
+            function perspectiveMatrix(fov, aspect, near, far) {
+                const f = 1.0 / Math.tan(fov / 2);
+                const nf = 1 / (near - far);
+                return new Float32Array([
+                    f / aspect, 0, 0, 0,
+                    0, f, 0, 0,
+                    0, 0, (far + near) * nf, -1,
+                    0, 0, (2 * far * near) * nf, 0
+                ]);
+            }
+
+            function translationMatrix(x, y, z) {
+                return new Float32Array([
+                    1, 0, 0, 0,
+                    0, 1, 0, 0,
+                    0, 0, 1, 0,
+                    x, y, z, 1
+                ]);
+            }
+
+            function identityMatrix() {
+                return new Float32Array([
+                    1, 0, 0, 0,
+                    0, 1, 0, 0,
+                    0, 0, 1, 0,
+                    0, 0, 0, 1
+                ]);
+            }
+
+            const projectionMatrix = perspectiveMatrix(fov, aspect, near, far);
+            const viewMatrix = translationMatrix(0, 0, -cameraDistance);
+            const modelMatrix = identityMatrix();
+
+            gl.uniformMatrix4fv(projectionMatrixLoc, false, projectionMatrix);
+            gl.uniformMatrix4fv(viewMatrixLoc, false, viewMatrix);
+            gl.uniformMatrix4fv(modelMatrixLoc, false, modelMatrix);
+
+            // 窗口大小调整
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                gl.viewport(0, 0, canvas.width, canvas.height);
+
+                const newAspect = canvas.width / canvas.height;
+                const newProjection = perspectiveMatrix(fov, newAspect, near, far);
+                gl.uniformMatrix4fv(projectionMatrixLoc, false, newProjection);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+
+            // 启用混合
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+            // 动画循环
+            let elapsed = 0;
+            let lastTime = performance.now();
+
+            function animate(time) {
+                requestAnimationFrame(animate);
+
+                const delta = time - lastTime;
+                lastTime = time;
+                elapsed += delta * speed;
+
+                gl.uniform1f(uTimeLoc, elapsed * 0.001);
+
+                // 旋转效果
+                const rotX = Math.sin(elapsed * 0.0002) * 0.1;
+                const rotY = Math.cos(elapsed * 0.0005) * 0.15;
+
+                // 简单的旋转矩阵（绕X和Y轴）
+                const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+                const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+                const rotMatrix = new Float32Array([
+                    cosY, sinX * sinY, cosX * sinY, 0,
+                    0, cosX, -sinX, 0,
+                    -sinY, sinX * cosY, cosX * cosY, 0,
+                    0, 0, 0, 1
+                ]);
+
+                gl.uniformMatrix4fv(modelMatrixLoc, false, rotMatrix);
+
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.drawArrays(gl.POINTS, 0, particleCount);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // ============================================
+        // 地球背景初始化
+        // ============================================
+
+        var globe, projection, path, svg, graticule;
+        var mouseX = 0, mouseY = 0;
+        var targetRotation = [0, 0];
+        var currentRotation = [0, 0];
+        var autoRotate = true;
+        var autoRotateSpeed = 0.3;
+        var isEarthReady = false;
+
+        // 北京坐标 [经度, 纬度]
+        var beijingCoord = [116.4, 39.9];
+        var beijingMarker = null;
+        var beijingLabel = null;
+
+        function initEarth() {
+            var width = window.innerWidth;
+            var height = window.innerHeight;
+            var radius = Math.min(width, height) * 0.35;
+
+            // 创建投影
+            projection = d3.geo.orthographic()
+                .scale(radius)
+                .translate([width / 2, height / 2])
+                .clipAngle(90)
+                .precision(0.1);
+
+            path = d3.geo.path()
+                .projection(projection);
+
+            // 创建SVG
+            svg = d3.select("#earth-container").append("svg")
+                .attr("width", width)
+                .attr("height", height)
+                .attr("class", "earth-svg");
+
+            // 创建经纬网
+            graticule = d3.geo.graticule()
+                .step([15, 15]);
+
+            // 绘制背景球体
+            svg.append("circle")
+                .attr("cx", width / 2)
+                .attr("cy", height / 2)
+                .attr("r", radius)
+                .attr("class", "sphere")
+                .style("fill", "rgba(5, 15, 25, 0.8)")
+                .style("stroke", "rgba(0, 255, 255, 0.2)")
+                .style("stroke-width", "1px");
+
+            // 绘制经纬网
+            svg.append("path")
+                .datum(graticule)
+                .attr("class", "graticule")
+                .attr("d", path);
+
+            // 绘制球体轮廓
+            svg.append("path")
+                .datum({ type: "Sphere" })
+                .attr("class", "graticule-outline")
+                .attr("d", path);
+
+            // 创建五角星标记组
+            var markerGroup = svg.append("g").attr("class", "beijing-marker-group");
+
+            // 绘制五角星
+            beijingMarker = markerGroup.append("path")
+                .attr("class", "beijing-star")
+                .style("fill", "#FFD700")
+                .style("stroke", "#FF6B00")
+                .style("stroke-width", "1px")
+                .style("filter", "drop-shadow(0 0 8px rgba(255, 215, 0, 0.8))");
+
+            // 北京标签
+            beijingLabel = markerGroup.append("text")
+                .attr("class", "beijing-label")
+                .style("fill", "#FFD700")
+                .style("font-size", "12px")
+                .style("font-weight", "bold")
+                .style("font-family", "Inter, sans-serif")
+                .style("text-shadow", "0 0 10px rgba(255, 215, 0, 0.8)")
+                .text("北京");
+
+            // 加载世界地图数据
+            d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json", function (error, world) {
+                if (error) {
+                    console.error("加载地图数据失败:", error);
+                    drawFallbackEarth();
+                    return;
+                }
+
+                var countries = topojson.feature(world, world.objects.countries);
+                var boundaries = topojson.mesh(world, world.objects.countries, function (a, b) { return a !== b; });
+
+                // 绘制国家
+                svg.selectAll(".country")
+                    .data(countries.features)
+                    .enter().append("path")
+                    .attr("class", "country")
+                    .attr("d", path);
+
+                // 绘制边界
+                svg.append("path")
+                    .datum(boundaries)
+                    .attr("class", "boundary")
+                    .attr("d", path);
+
+                isEarthReady = true;
+
+                // 初始化时让中国面向屏幕中心
+                var chinaCenter = [105, 35];
+                var initialRotation = [-chinaCenter[0], -chinaCenter[1]];
+                projection.rotate(initialRotation);
+                currentRotation = initialRotation.slice();
+                targetRotation = initialRotation.slice();
+
+                // 触发入场动画
+                setTimeout(function () {
+                    svg.classed("earth-entrance", true);
+                }, 100);
+
+                // 开始动画
+                animateEarth();
+            });
+
+            // 鼠标事件 - 让中国（北京五角星）面向鼠标
+            d3.select("#earth-container")
+                .on("mousemove", function () {
+                    var coords = d3.mouse(this);
+                    mouseX = coords[0];
+                    mouseY = coords[1];
+                    autoRotate = false;
+
+                    // 计算鼠标相对于地球中心的偏移量
+                    var dx = mouseX - width / 2;
+                    var dy = mouseY - height / 2;
+
+                    // 鼠标角度（从中心到鼠标的方位角）
+                    var mouseAngle = Math.atan2(dx, -dy) * 180 / Math.PI;
+
+                    // 计算目标旋转角度，让北京指向鼠标方向
+                    var targetLon = mouseAngle - beijingCoord[0];
+                    var targetLat = -beijingCoord[1] + (dy / height) * 60;
+
+                    targetRotation = [targetLon, targetLat];
+                })
+                .on("mouseleave", function () {
+                    autoRotate = true;
+                });
+
+            // 窗口大小调整
+            window.addEventListener('resize', function () {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                radius = Math.min(width, height) * 0.35;
+
+                projection
+                    .scale(radius)
+                    .translate([width / 2, height / 2]);
+
+                svg.attr("width", width).attr("height", height);
+                svg.select(".sphere")
+                    .attr("cx", width / 2)
+                    .attr("cy", height / 2)
+                    .attr("r", radius);
+
+                updateEarth();
+            });
+        }
+
+        function drawFallbackEarth() {
+            console.log("使用备用地球样式");
+            isEarthReady = true;
+            animateEarth();
+        }
+
+        function animateEarth() {
+            function frame() {
+                if (autoRotate) {
+                    targetRotation[0] += autoRotateSpeed;
+                }
+
+                // 平滑插值
+                currentRotation[0] += (targetRotation[0] - currentRotation[0]) * 0.05;
+                currentRotation[1] += (targetRotation[1] - currentRotation[1]) * 0.05;
+
+                // 限制垂直旋转角度
+                currentRotation[1] = Math.max(-60, Math.min(60, currentRotation[1]));
+
+                projection.rotate([currentRotation[0], currentRotation[1]]);
+                updateEarth();
+
+                requestAnimationFrame(frame);
+            }
+
+            frame();
+        }
+
+        // 生成五角星路径
+        function starPath(cx, cy, outerR, innerR) {
+            var points = [];
+            for (var i = 0; i < 5; i++) {
+                var outerAngle = (i * 72 - 90) * Math.PI / 180;
+                points.push([
+                    cx + outerR * Math.cos(outerAngle),
+                    cy + outerR * Math.sin(outerAngle)
+                ]);
+                var innerAngle = ((i * 72 + 36) - 90) * Math.PI / 180;
+                points.push([
+                    cx + innerR * Math.cos(innerAngle),
+                    cy + innerR * Math.sin(innerAngle)
+                ]);
+            }
+            return "M" + points.map(p => p.join(",")).join("L") + "Z";
+        }
+
+        function updateEarth() {
+            if (!isEarthReady) return;
+
+            svg.selectAll("path").attr("d", path);
+
+            // 更新北京五角星位置
+            if (beijingMarker && beijingLabel) {
+                var beijingPoint = projection(beijingCoord);
+
+                if (beijingPoint) {
+                    var d = d3.geo.distance(
+                        beijingCoord,
+                        projection.invert([svg.attr("width") / 2, svg.attr("height") / 2])
+                    );
+
+                    if (d < Math.PI / 2) {
+                        var starSize = 10;
+                        beijingMarker
+                            .attr("d", starPath(beijingPoint[0], beijingPoint[1], starSize, starSize * 0.4))
+                            .style("display", "block");
+
+                        beijingLabel
+                            .attr("x", beijingPoint[0])
+                            .attr("y", beijingPoint[1] - starSize - 5)
+                            .attr("text-anchor", "middle")
+                            .style("display", "block");
+                    } else {
+                        beijingMarker.style("display", "none");
+                        beijingLabel.style("display", "none");
+                    }
+                } else {
+                    beijingMarker.style("display", "none");
+                    beijingLabel.style("display", "none");
+                }
+            }
+        }
+
+        // ============================================
+        // 界面交互逻辑
+        // ============================================
+
+        // 生成文字动画
+        function initTitleAnimation() {
+            var titleContainer = document.getElementById('title-letters');
+            var subtitleContainer = document.getElementById('subtitle-letters');
+
+            // 标题动画 - "气象监测平台"
+            if (titleContainer) {
+                var titleText = "气象监测平台";
+                titleText.split("").forEach(function (char, index) {
+                    var span = document.createElement("span");
+                    span.textContent = char;
+                    span.className = "letter-animate";
+                    span.style.animationDelay = (index * 0.06) + "s";
+                    span.style.animationFillMode = "forwards";
+                    titleContainer.appendChild(span);
+                });
+            }
+
+            // 副标题动画 - "Meteorological Monitoring Platform"
+            if (subtitleContainer) {
+                var subtitleText = "Meteorological Monitoring Platform";
+                subtitleText.split("").forEach(function (char, index) {
+                    var span = document.createElement("span");
+                    if (char === " ") {
+                        span.innerHTML = "&nbsp;";
+                    } else {
+                        span.textContent = char;
+                    }
+                    span.className = "letter-animate subtitle-letter";
+                    span.style.animationDelay = (0.5 + index * 0.03) + "s";
+                    span.style.animationFillMode = "forwards";
+                    subtitleContainer.appendChild(span);
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initParticles();
+            initEarth();
+            initTitleAnimation();
+
+            var welcomeScreen = document.getElementById('welcome-screen');
+            var loginOverlay = document.getElementById('login-overlay');
+            var loginForm = document.getElementById('login-form');
+            var startBtn = document.getElementById('start-btn');
+            var backLink = document.getElementById('back-link');
+            var loginBtn = document.getElementById('login-btn');
+            var isPureView = false; // 纯净界面状态
+
+            // 点击开始按钮 - 显示登录表单
+            startBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                welcomeScreen.classList.add('hidden');
+                loginOverlay.classList.add('active');
+            });
+
+            // 点击欢迎界面其他位置 - 直接进入纯净界面
+            welcomeScreen.addEventListener('click', function (e) {
+                if (e.target !== startBtn && !startBtn.contains(e.target)) {
+                    welcomeScreen.classList.add('hidden');
+                    // 延迟设置状态，防止事件冒泡
+                    setTimeout(function () {
+                        isPureView = true;
+                    }, 100);
+                }
+            });
+
+            // 全局点击事件 - 纯净界面点击回到欢迎界面
+            document.addEventListener('click', function (e) {
+                if (isPureView) {
+                    // 排除登录表单区域和欢迎界面
+                    if (!loginOverlay.contains(e.target) && !welcomeScreen.contains(e.target)) {
+                        welcomeScreen.classList.remove('hidden');
+                        isPureView = false;
+                    }
+                }
+            });
+
+            // 登录表单区域阻止冒泡
+            loginForm.addEventListener('click', function (e) {
+                e.stopPropagation();
+            });
+
+            // 登录按钮
+            loginBtn.addEventListener('click', function () {
+                var username = document.getElementById('username').value;
+                var password = document.getElementById('password').value;
+
+                if (username && password) {
+                    alert('登录成功！欢迎, ' + username);
+                    loginOverlay.classList.remove('active');
+                } else {
+                    alert('请输入用户名和密码');
+                }
+            });
+
+            // 返回首页
+            backLink.addEventListener('click', function () {
+                loginOverlay.classList.remove('active');
+                welcomeScreen.classList.remove('hidden');
+            });
+
+            // 点击登录遮罩层返回
+            loginOverlay.addEventListener('click', function () {
+                loginOverlay.classList.remove('active');
+                welcomeScreen.classList.remove('hidden');
+            });
+        });
+    </script>
+</body>
+
+</html>

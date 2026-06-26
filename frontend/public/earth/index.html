@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html itemscope itemtype="http://schema.org/Map" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb#">
+
+<head>
+    <meta charset="utf-8" />
+    <title>earth :: an animated map of global wind and weather</title>
+    <meta itemprop="name" content="earth" />
+    <meta itemprop="description" name="description" content="an animated map of global wind and weather" />
+    <meta itemprop="author" name="author" content="Cameron Beccario" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="earth" />
+    <meta property="og:description"
+        content="An animated map of global wind and weather. Visit the community at https://www.facebook.com/EarthWindMap" />
+    <meta property="og:url" content="http://earth.nullschool.net" />
+    <meta property="og:image" content="http://earth.nullschool.net/preview.jpg" />
+
+    <link rel="shortcut icon" href="/earth/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="120x120" href="/earth/iphone-icon.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/earth/ipad-icon.png" />
+    <link rel="stylesheet" type="text/css" href="/earth/styles/styles.css?v=20260123_11" />
+
+    <link rel="alternate" hreflang="x-default" href="/earth/" />
+    <link rel="alternate" hreflang="ja" href="/earth/jp/" />
+</head>
+
+<body data-lang="en">
+    <script>
+        (function () {
+            var search = window.location.search;
+            if (!search) return;
+            var params = new URLSearchParams(search);
+            if (params.get("background") === "true") {
+                document.documentElement.classList.add("background-mode");
+                document.body.classList.add("background-mode");
+            }
+            // 根据用户角色隐藏更新数据按钮
+            var role = params.get("role");
+            if (role === "client") {
+                window.__hideRefreshData = true;
+            }
+        })();
+    </script>
+
+    <!--[if lte IE 8]><p id="warn">This site requires IE9 or newer.</p><![endif]-->
+
+    <div id="display">
+        <svg id="map" class="fill-screen" xmlns="http://www.w3.org/2000/svg" version="1.1"></svg>
+        <canvas id="animation" class="fill-screen"></canvas>
+        <canvas id="overlay" class="fill-screen"></canvas>
+        <svg id="foreground" class="fill-screen" xmlns="http://www.w3.org/2000/svg" version="1.1"></svg>
+    </div>
+
+    <div id="sponsor" class="invisible">
+        <p><span id="sponsor-hide" class="text-button invisible"> ✕ </span>community</p>
+        <a id="sponsor-link" href="https://www.facebook.com/EarthWindMap">EarthWindMap</a>
+    </div>
+
+    <div id="details">
+        <p id="status"></p>
+        <div id="location">
+            <p>
+                <span id="location-coord"></span>
+                <span id="location-close" class="invisible text-button"> ✕ </span>
+            </p>
+            <p>
+                <span id="location-wind"></span>
+                <span id="location-wind-units" class="text-button"></span>
+            </p>
+            <p>
+                <span id="location-value"></span>
+                <span id="location-value-units" class="text-button"></span>
+            </p>
+        </div>
+
+        <p id="menu-btn-p">
+            <span id="menu-toggle" class="text-button" title="菜单">菜单</span>
+        </p>
+
+        <p id="earth">
+            <span id="earth-link" class="text-button" title="访问原网站">earth</span>
+            <span id="progress" class="invisible"></span>
+        </p>
+
+        <div id="menu" class="invisible">
+            <p>日期 | <span id="data-date"></span> <span id="toggle-zone" class="text-button"></span></p>
+            <p>数据来源 | <a href="https://nomads.ncep.noaa.gov/" target="_blank" class="text-button"
+                    style="text-decoration: none;">@NCEP</a></p>
+            <p>气象图层 | <span id="data-layer"></span></p>
+            <p><span id="scale-label">比例尺 | </span><canvas id="scale"></canvas></p>
+            <p>控制 |
+                <span class="text-button" id="nav-now" title="现在">现在</span>
+                <span class="text-button" id="show-calendar" title="选择日期">日期</span>
+                <span class="text-button" id="nav-backward-more"> « </span>
+                <span class="text-button" id="nav-backward"> ‹ </span>
+                <span class="text-button" id="nav-forward"> › </span>
+                <span class="text-button" id="nav-forward-more"> » </span>
+                <span class="text-button" id="option-show-grid" title="网格">网格</span>
+                <span class="text-button" id="option-hd" title="高清">高清</span>
+                <span class="text-button" id="option-static" title="静态">静态</span>
+                <span class="text-button" id="show-location" title="当前位置">定位</span>
+                <span class="text-button" id="refresh-data" title="更新数据">更新数据</span>
+            </p>
+            <p>模式 | <span class="text-button" id="wind-mode-enable">空气</span> <span class="text-button"
+                    id="ocean-mode-enable">海洋</span> <span class="text-button" id="chem-mode-enable">化学</span> <span
+                    class="text-button" id="particulates-mode-enable">颗粒</span></p>
+            <p class="level-mode">高度 | <span class="surface text-button" id="surface-level" title="地面">地面</span> <span
+                    class="surface text-button" id="isobaric-1000hPa">1000</span> <span class="surface text-button"
+                    id="isobaric-850hPa">850</span> <span class="surface text-button" id="isobaric-700hPa">700</span>
+                <span class="surface text-button" id="isobaric-500hPa">500</span> <span class="surface text-button"
+                    id="isobaric-250hPa">250</span> <span class="surface text-button" id="isobaric-70hPa">70</span>
+                <span class="surface text-button" id="isobaric-10hPa">10</span> hPa
+            </p>
+            <p>覆盖 |
+                <span class="wind-mode"><span class="text-button" id="overlay-off" title="移除覆盖">无</span> | <span
+                        class="text-button" id="overlay-wind" title="风速风向粒子动画">风场</span> <span class="text-button"
+                        id="overlay-temp" title="气温 (2米)">气温</span> <span class="text-button" id="overlay-dew_point"
+                        title="露点温度 (2米)">露点</span> <span class="text-button" id="overlay-relative_humidity"
+                        title="相对湿度 (2米)">湿度</span> <span class="text-button" id="overlay-mean_sea_level_pressure"
+                        title="海平面气压">气压</span> | <span class="text-button" id="overlay-gust"
+                        title="阵风风速 (10米)">阵风</span> <span class="text-button" id="overlay-vertical_velocity"
+                        title="垂直速度 (上升/下沉)">垂直气流</span> <span class="text-button" id="overlay-vorticity"
+                        title="绝对涡度 (气旋/反气旋)">涡度</span> | <span class="text-button" id="overlay-rain"
+                        title="降水率">降水</span> <span class="text-button" id="overlay-cloud" title="总云量">云量</span> <span
+                        class="text-button" id="overlay-total_precipitable_water" title="大气可降水量">可降水量</span> <span
+                        class="text-button" id="overlay-total_cloud_water" title="云中液态水含量">云水</span> | <span
+                        class="text-button" id="overlay-cape" title="对流有效位能 (雷暴潜力)">对流位能</span> <span
+                        class="text-button" id="overlay-visibility" title="水平能见度">能见度</span> | <span class="text-button"
+                        id="overlay-snow_depth" title="积雪深度 (水当量)">雪深</span> <span class="text-button"
+                        id="overlay-snow_cover" title="积雪覆盖率">雪盖</span></span>
+                <span class="ocean-mode invisible"><span class="text-button" id="overlay-ocean-off">无</span> <span
+                        class="text-button" id="overlay-currents" title="海流 (风场近似)">海流</span></span>
+                <span class="chem-mode invisible"><span class="text-button" id="overlay-chem-off">无</span> <span
+                        class="text-button" id="overlay-total_ozone" title="大气臭氧总量">臭氧</span></span>
+                <span class="particulates-mode invisible"><span class="text-button"
+                        id="overlay-particulates-off">无</span> <span class="text-button" id="overlay-pm2_5"
+                        title="PM2.5 浓度">PM2.5</span></span>
+
+            <p>投影 |
+                <span class="proj text-button" id="atlantis" title="亚特兰蒂斯">亚特兰蒂斯</span>
+                <span class="proj text-button" id="azimuthal_equidistant" title="等距方位">等距方位</span>
+                <span class="proj text-button" id="conic_equidistant" title="等距圆锥">等距圆锥</span>
+                <span class="proj text-button" id="equirectangular" title="等距圆柱">等距圆柱</span>
+                <span class="proj text-button" id="orthographic" title="正交">正交</span>
+                <span class="proj text-button" id="stereographic" title="极射赤面">极射赤面</span>
+                <span class="proj text-button" id="waterman" title="沃特曼蝴蝶">沃特曼蝴蝶</span>
+                <span class="proj text-button" id="winkel3" title="温克尔三重">温克尔三重</span>
+            </p>
+        </div>
+    </div>
+
+    <div id="date-picker-container" class="invisible">
+        <div class="panel card">
+            <div class="modal-title">
+                <div id="choose-date-title">选择日期</div>
+                <button id="date-picker-close" class="dialog-closer" title="关闭">✕</button>
+            </div>
+
+            <div class="row">
+                <div id="year-label" class="row-label">年份</div>
+                <div data-name="year" class="bunch" id="year-bunch">
+                    <!-- Years will be populated by JS -->
+                </div>
+            </div>
+
+            <div class="row">
+                <div id="month-label" class="row-label">月份</div>
+                <div data-name="month" class="bunch" id="month-bunch">
+                    <!-- Months will be populated by JS -->
+                </div>
+            </div>
+
+            <div class="row">
+                <div id="day-label" class="row-label">日期</div>
+                <table data-name="day" class="weeks" id="day-table">
+                    <thead>
+                        <tr class="week header">
+                            <th>日</th>
+                            <th>一</th>
+                            <th>二</th>
+                            <th>三</th>
+                            <th>四</th>
+                            <th>五</th>
+                            <th>六</th>
+                        </tr>
+                    </thead>
+                    <tbody id="day-bunch">
+                        <!-- Days will be populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row">
+                <div id="hour-label" class="row-label">时间</div>
+                <div data-name="hour" class="bunch" id="hour-bunch">
+                    <!-- Hours will be populated by JS -->
+                </div>
+            </div>
+
+            <div class="action row">
+                <button id="date-picker-cancel" class="dialog-closer">取消</button>
+                <button id="date-picker-ok" data-name="apply" class="dialog-closer">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <svg style="display: none;">
+        <symbol id="fa-location-arrow" viewBox="0 0 512 512">
+            <path fill="currentColor"
+                d="M444.52 3.52L28.74 195.42c-47.97 22.39-31.98 92.75 19.19 92.75h175.91v175.91c0 51.17 70.36 67.17 92.75 19.19l191.9-415.78c15.99-38.39-25.59-79.97-63.97-63.98z" />
+        </symbol>
+        <symbol id="fa-calendar" viewBox="0 0 448 512">
+            <path fill="currentColor"
+                d="M0 464c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V192H0v272zm336-208c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16h-32c-8.8 0-16-7.2-16-16v-32zM192 256c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16h-32c-8.8 0-16-7.2-16-16v-32zm-144 0c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16v-32zm336 128c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16h-32c-8.8 0-16-7.2-16-16v-32zm-144 0c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16h-32c-8.8 0-16-7.2-16-16v-32zm-144 0c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16v-32zM400 64h-48V16c0-8.8-7.2-16-16-16h-32c-8.8 0-16 7.2-16 16v48H160V16c0-8.8-7.2-16-16-16h-32c-8.8 0-16 7.2-16 16v48H48C21.5 64 0 85.5 0 112v48h448v-48c0-26.5-21.5-48-48-48z" />
+        </symbol>
+    </svg>
+
+    <script src="/earth/libs/underscore.js/1.6.0/underscore.js" charset="utf-8"></script>
+    <script src="/earth/libs/backbone.js/1.1.0/backbone.js" charset="utf-8"></script>
+    <script src="/earth/libs/topojson/1.1.0/topojson.js" charset="utf-8"></script>
+    <script src="/earth/libs/d3/3.3.10/d3.js" charset="utf-8"></script>
+
+
+
+    <script src="/earth/libs/d3.geo/0.0.0/d3.geo.projection.v0.min.js" charset="utf-8"></script>
+    <script src="/earth/libs/d3.geo/0.0.0/d3.geo.polyhedron.v0.min.js" charset="utf-8"></script>
+    <script src="/earth/libs/when/2.6.0/when.js" charset="utf-8"></script>
+
+    <script src="/earth/libs/earth/1.0.0/micro.js" charset="utf-8"></script>
+    <script src="/earth/libs/earth/1.0.0/globes.js?v=20260124_03" charset="utf-8"></script>
+    <script src="/earth/libs/earth/1.0.0/products.js?v=20260531_01" charset="utf-8"></script>
+    <script src="/earth/libs/earth/1.0.0/earth.js?v=20260601_01" charset="utf-8"></script>
+    <script>
+        // 从父窗口获取主题色并应用到CSS变量
+        function applyEarthTheme() {
+            try {
+                // 尝试从父窗口获取主题色
+                if (window.parent && window.parent !== window) {
+                    var parentDoc = window.parent.document;
+                    var rootStyle = parentDoc.documentElement.style;
+                    var themeBg = rootStyle.getPropertyValue('--theme-bg') || '#0a1628';
+                    var themeSidebarBg = rootStyle.getPropertyValue('--theme-sidebar-bg') || 'rgba(20,30,50,0.9)';
+                    var themeCardBorder = rootStyle.getPropertyValue('--theme-card-border') || 'rgba(255,255,255,0.08)';
+
+                    // 应用到earth的CSS变量
+                    document.documentElement.style.setProperty('--earth-menu-bg', themeSidebarBg);
+                    document.documentElement.style.setProperty('--earth-menu-border', themeCardBorder);
+                    document.documentElement.style.setProperty('--earth-bg', themeBg);
+                }
+            } catch (e) {
+                console.warn('无法获取父窗口主题:', e);
+            }
+        }
+
+        // 立即应用主题
+        applyEarthTheme();
+
+        // 监听父窗口消息（主题变化时）
+        window.addEventListener('message', function (event) {
+            if (event.data && event.data.type === 'themeChanged') {
+                document.documentElement.style.setProperty('--earth-menu-bg', event.data.sidebarBg);
+                document.documentElement.style.setProperty('--earth-menu-border', event.data.cardBorder);
+                document.documentElement.style.setProperty('--earth-bg', event.data.themeBg);
+            }
+        });
+
+        // 根据角色隐藏更新数据按钮
+        if (window.__hideRefreshData) {
+            function hideRefreshBtn() {
+                var btn = document.getElementById('refresh-data');
+                if (btn) {
+                    btn.style.display = 'none';
+                }
+            }
+            // 立即尝试隐藏
+            hideRefreshBtn();
+            // DOM加载完成后再次尝试
+            document.addEventListener('DOMContentLoaded', hideRefreshBtn);
+            // 使用MutationObserver监听DOM变化
+            var observer = new MutationObserver(function (mutations) {
+                hideRefreshBtn();
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
+    </script>
+
+</body>
+
+</html>

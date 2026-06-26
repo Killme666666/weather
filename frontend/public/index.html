@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=1600">
+  <link rel="icon" href="<%= BASE_URL %>favicon.ico">
+  <title>气象监测</title>
+  <!-- Outfit 字体 - 现代几何无衬线 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <!-- Leaflet CSS + JS (CDN) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- D3 v3 and TopoJSON for globe visualization -->
+  <script src="<%= BASE_URL %>earth/libs/d3/3.3.10/d3.js"></script>
+  <script src="<%= BASE_URL %>earth/libs/topojson/1.1.0/topojson.js"></script>
+  <style>
+    /* 全局暗色滚动条 — 覆盖所有浏览器 */
+    *,
+    *::before,
+    *::after {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .12) transparent;
+    }
+
+    html,
+    body {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .12) transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+      border: none;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, .12);
+      border-radius: 10px;
+      min-height: 30px;
+      transition: background 0.2s;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, .25);
+    }
+
+    ::-webkit-scrollbar-thumb:active {
+      background: rgba(255, 255, 255, .35);
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    html,
+    body {
+      min-width: 1600px;
+      margin: 0;
+      background: #0a1628;
+    }
+  </style>
+</head>
+
+<body>
+  <noscript>
+    <strong>请启用 JavaScript 以正常使用本系统。</strong>
+  </noscript>
+  <div id="app"></div>
+</body>
+
+</html>

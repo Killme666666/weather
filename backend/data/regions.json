@@ -1,0 +1,170 @@
+[ {
+  "regionId" : "ca9ef8e2",
+  "name" : "南召监测区",
+  "centerLat" : 33.48862,
+  "centerLng" : 112.43559,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "aa1762ab",
+  "name" : "驻马店监测区",
+  "centerLat" : 32.98017,
+  "centerLng" : 114.02473,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "fd02c3b1",
+  "userId" : 3,
+  "name" : "许昌监测区",
+  "centerLat" : 34.02296,
+  "centerLng" : 113.82607,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "83fae1d3",
+  "userId" : 3,
+  "name" : "河南省驻马店市监测区",
+  "centerLat" : 33.006545,
+  "centerLng" : 114.001093,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "072a2dd9",
+  "userId" : 3,
+  "name" : "当前位置监测区",
+  "centerLat" : 33.006545,
+  "centerLng" : 114.001093,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "4dea0945",
+  "userId" : 3,
+  "name" : "河南省南阳市监测区",
+  "centerLat" : 32.988416,
+  "centerLng" : 112.501749,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "9e4700e5",
+  "userId" : 7,
+  "name" : "南阳监测区",
+  "province" : "",
+  "adm2" : "",
+  "centerLat" : 32.99908,
+  "centerLng" : 112.54092,
+  "radiusKm" : 100,
+  "description" : "",
+  "sortOrder" : 13
+}, {
+  "regionId" : "c9f03107",
+  "userId" : 7,
+  "name" : "方城监测区",
+  "province" : "",
+  "adm2" : "",
+  "centerLat" : 33.25514,
+  "centerLng" : 113.01093,
+  "radiusKm" : 100,
+  "description" : "",
+  "sortOrder" : 14
+}, {
+  "regionId" : "58916023",
+  "userId" : 5,
+  "name" : "朝阳",
+  "province" : "辽宁省",
+  "adm2" : "朝阳",
+  "centerLat" : 41.57676,
+  "centerLng" : 120.45118,
+  "radiusKm" : 50,
+  "description" : "辽宁省朝阳朝阳气象监测区域",
+  "sortOrder" : 11
+}, {
+  "regionId" : "81500e51",
+  "userId" : 5,
+  "name" : "大同监测区",
+  "province" : "山西省",
+  "adm2" : "大同",
+  "centerLat" : 40.09711,
+  "centerLng" : 113.36675,
+  "radiusKm" : 100,
+  "description" : "",
+  "sortOrder" : 9
+}, {
+  "regionId" : "db65fc7e",
+  "userId" : 5,
+  "name" : "南阳监测区",
+  "centerLat" : 32.99908,
+  "centerLng" : 112.54092,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "d11fff6c",
+  "userId" : 5,
+  "name" : "成都",
+  "province" : "四川省",
+  "adm2" : "成都",
+  "centerLat" : 30.57296,
+  "centerLng" : 104.0663,
+  "radiusKm" : 50,
+  "description" : "四川省成都成都气象监测区域",
+  "sortOrder" : 11
+}, {
+  "regionId" : "c5e01e80",
+  "userId" : 1,
+  "name" : "成都",
+  "province" : "四川省",
+  "adm2" : "成都",
+  "centerLat" : 30.57296,
+  "centerLng" : 104.0663,
+  "radiusKm" : 50,
+  "description" : "四川省成都成都气象监测区域",
+  "sortOrder" : 12
+}, {
+  "regionId" : "73dce376",
+  "userId" : 1,
+  "name" : "驻马店监测区",
+  "centerLat" : 32.98017,
+  "centerLng" : 114.02473,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "6017dd15",
+  "userId" : 1,
+  "name" : "南阳监测区",
+  "centerLat" : 32.99908,
+  "centerLng" : 112.54092,
+  "radiusKm" : 100,
+  "description" : ""
+}, {
+  "regionId" : "6a316cc5",
+  "userId" : 6,
+  "name" : "驻马店",
+  "province" : "河南省",
+  "adm2" : "驻马店",
+  "centerLat" : 32.98017,
+  "centerLng" : 114.02473,
+  "radiusKm" : 50,
+  "description" : "河南省驻马店驻马店气象监测区域",
+  "sortOrder" : 15
+}, {
+  "regionId" : "2ad28247",
+  "userId" : 8,
+  "name" : "驻马店",
+  "province" : "河南省",
+  "adm2" : "驻马店",
+  "centerLat" : 32.98017,
+  "centerLng" : 114.02473,
+  "radiusKm" : 50,
+  "description" : "河南省驻马店驻马店气象监测区域",
+  "sortOrder" : 16
+}, {
+  "regionId" : "e8fc5c69",
+  "userId" : 9,
+  "name" : "驻马店",
+  "province" : "河南省",
+  "adm2" : "驻马店",
+  "centerLat" : 32.98017,
+  "centerLng" : 114.02473,
+  "radiusKm" : 50,
+  "description" : "河南省驻马店驻马店气象监测区域",
+  "sortOrder" : 17
+} ]
